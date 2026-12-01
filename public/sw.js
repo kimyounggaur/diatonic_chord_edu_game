@@ -1,6 +1,6 @@
 /* Versioned same-origin, runtime-only cache. An authenticated page must first load online. */
-const CACHE = 'tonterra-offline-v1';
-const ASSET = /\.(?:js|css|svg|png|webp|woff2?|webmanifest)$/i;
+const CACHE = 'tonterra-offline-v2-3d';
+const ASSET = /\.(?:js|css|svg|png|webp|glb|woff2?|webmanifest)$/i;
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('tonterra-offline-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -16,11 +16,11 @@ self.addEventListener('fetch', event => {
         const text = await response.clone().text();
         if (text.includes('tonterra-app')) {
           const cache = await caches.open(CACHE);
-          await cache.put('/', response.clone());
+          await cache.put(request, response.clone());
         }
       }
       return response;
-    }).catch(async () => (await caches.match('/')) || new Response('처음 실행할 때는 인터넷에 연결해 주세요. 이미 열어 둔 게임의 진행은 기기에 저장됩니다.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })));
+    }).catch(async () => (await caches.match(request)) || new Response('처음 실행할 때는 인터넷에 연결해 주세요. 이미 열어 둔 게임의 진행은 기기에 저장됩니다.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })));
     return;
   }
   if (!ASSET.test(url.pathname)) return;

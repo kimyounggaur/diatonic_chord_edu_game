@@ -92,6 +92,7 @@ async function solveTask(page: Page, minor: boolean, seen: Set<string>) {
   } else if (kind === 'timeline') {
     for (const note of minor ? ['Am', 'F', 'C', 'G'] : ['C', 'Am', 'F', 'G']) await card(page, note);
   } else if (kind === 'playback') {
+    await expect(page.getByRole('button', { name: '완성 확인하기', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '진행 연주하기', exact: true }).click();
     await expect(page.getByRole('button', { name: '완성 확인하기', exact: true })).toBeEnabled({ timeout: 20_000 });
   } else if (kind === 'relative') {

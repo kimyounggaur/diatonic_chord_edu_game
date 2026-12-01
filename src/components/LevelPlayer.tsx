@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, Hand, HelpCircle, Music2, RotateCcw, Sparkles, Star, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Hand, HelpCircle, RotateCcw, Sparkles, Star, Volume2 } from 'lucide-react';
 import type { LevelDefinition } from '../domain/theory';
 import { buildAllDiatonicTriads, buildDiatonicTriad, getTriadIntervals } from '../domain/theory';
 import { getKey, LEVELS, WORLDS } from '../data/worlds';
@@ -10,6 +10,10 @@ import { resolutionProgression } from '../domain/questions';
 import { makeTasks, qualityNames, conceptFor, conceptDescriptions, noteLabels, solfege, type Task } from '../domain/tasks';
 import { useGameStore } from '../storage/store';
 import { audio } from '../audio/AudioService';
+import { getAsset, getNpcAsset, getStageArt } from '../remaster3d/assets';
+import './level-remaster.css';
+
+const ModelStage = lazy(() => import('../remaster3d/ModelStage'));
 
 export default function LevelPlayer({ level, review, onExit, onNext, onPhaseChange }: { level: LevelDefinition; review?: ReviewItem | null; onExit: () => void; onNext: (level: LevelDefinition) => void; onPhaseChange?: (playing:boolean) => void }) {
   const { settings, completeLevel, addReview, markReviewCorrect } = useGameStore();
@@ -47,25 +51,47 @@ export default function LevelPlayer({ level, review, onExit, onNext, onPhaseChan
   const [dragging, setDragging] = useState<string | null>(null);
   const dragRef = useRef<{ value: string; x: number; y: number; moved: boolean } | null>(null);
   const completedRef = useRef(false);
+  const playbackToken = useRef(0);
   const alive = useRef(true);
   const signatureNotes = Object.entries(key.keySignature).map(([letter, accidental]) => letter + (accidental === '#' ? '♯' : accidental === 'b' ? '♭' : accidental === '##' ? '##' : accidental === 'bb' ? 'bb' : ''));
   const triads = useMemo(() => buildAllDiatonicTriads(key), [key.id]);
   const progression = key.progression.map(d => triads[d - 1]);
   const relative = key.relativeKeyId ? getKey(key.relativeKeyId) : undefined;
   const world = WORLDS.find(w => w.id === level.worldId);
+  const stageArt = getStageArt(level.templateId);
+  const npc = getNpcAsset(task.npc || '루미');
   const isSlots = ['scale', 'tower', 'timeline'].includes(task.kind);
   const highlightedNotes = new Set(task.kind === 'halfsteps'
     ? task.correct.flatMap(i => [key.scale[Number(i)].display, key.scale[(Number(i) + 1) % 7].display])
     : task.notes?.map(n => n.display) || task.correct);
 
-  useEffect(() => { alive.current = true; return () => { alive.current = false; audio.stop(); }; }, []);
   useEffect(() => {
+    alive.current = true;
+    const cancelWhenHidden = () => {
+      if (!document.hidden) return;
+      playbackToken.current += 1;
+      audio.stop();
+      setPlaying(false);
+    };
+    document.addEventListener('visibilitychange', cancelWhenHidden);
+    return () => {
+      alive.current = false;
+      playbackToken.current += 1;
+      audio.stop();
+      document.removeEventListener('visibilitychange', cancelWhenHidden);
+    };
+  }, []);
+  useEffect(() => {
+    playbackToken.current += 1;
     audio.stop();
     setScreen('intro'); setIndex(0); setScores([]); setCorrectStreak(0); setAssistedEver(false); setLeaveConfirm(false); completedRef.current = false;
     setReviewTasks([]); scheduledReviewIds.current.clear();
     initialReviews.current = useGameStore.getState().progress.reviewQueue;
   }, [level.id]);
   useEffect(() => {
+    playbackToken.current += 1;
+    audio.stop();
+    setPlaying(false);
     setAnswers(task.prefill || []); setSelectedSlot(null); setErrors(0); setHints(0); setAssisted(false); setAutoReveal(false); setSuccess(false); setFeedback(''); setShowNotes(!task.audioOnly || settings.visualAudio); setListened(false);
   }, [index, task.id]);
   useEffect(() => {
@@ -131,14 +157,16 @@ export default function LevelPlayer({ level, review, onExit, onNext, onPhaseChan
   };
   const play = async (mode: 'block' | 'arpeggio' | 'scale' = 'block') => {
     if (playing) return;
+    const token = ++playbackToken.current;
     setPlaying(true);
     try {
       await audio.unlock();
+      if (!alive.current || token !== playbackToken.current) return;
       if (task.kind === 'timeline' || task.kind === 'playback') await audio.playProgression(progression, 80, rhythm);
       else if (task.kind === 'resolution') await audio.playProgression(resolutionProgression(triads, progression, level.templateId), 80, rhythm);
       else await audio.playNotes(task.notes || key.scale, mode, 80);
-      if (alive.current) setListened(true);
-    } finally { if (alive.current) setPlaying(false); }
+      if (alive.current && token === playbackToken.current) setListened(true);
+    } finally { if (alive.current && token === playbackToken.current) setPlaying(false); }
   };
   const correctNow = () => task.kind === 'playback' ? listened : task.kind === 'halfsteps' ? answers.length === task.correct.length && [...answers].sort().join('|') === [...task.correct].sort().join('|') : answers.length === task.correct.length && answers.every((a, i) => a === task.correct[i]);
   const validate = () => {
@@ -201,23 +229,28 @@ export default function LevelPlayer({ level, review, onExit, onNext, onPhaseChan
     <button className="text-button" onClick={onExit}><ArrowLeft size={18} /> 지도 돌아가기</button>
     <div className="level-eyebrow">{world?.name || '톤테라'} · {key.mode === 'major' ? '태양 도시' : '달 동굴'}</div>
     <div className="intro-card">
-      <div className="intro-symbol"><Music2 size={42}/></div>
+      <div className="lp3d-intro-world">
+        <Suspense fallback={<img className="lp3d-model-preview" src={stageArt.building.png} alt={stageArt.building.name} />}>
+          <ModelStage assetId={stageArt.building.id} reducedMotion={settings.reducedMotion} className="lp3d-stage-model" />
+        </Suspense>
+      </div>
       <span className="eyebrow">{review ? '기억을 되살리는 복습' : '새로운 복원 임무'}</span>
       <h1>{level.title}</h1><p>{key.koreanName} · 약 {level.templateId === 'progression' ? '5' : '3'}분</p>
       <div className="signature-panel"><span>{key.tonic.display} {key.mode === 'major' ? 'Major' : 'Natural minor'}</span><strong>{signatureNotes.length ? signatureNotes.join(' · ') : '조표 없음 ♮'}</strong></div>
       {key.mode === 'naturalMinor' && <p className="input-help">자연단조의 v는 {label(triads[4].symbol)}인 단화음이에요. 7음을 올리는 화성단음계는 자유 연습의 별도 모드에서 다뤄요.</p>}
       <ul className="objective-list">{level.learningObjectives.map((o, i) => <li key={i}><Check size={17}/>{conceptDescriptions[o] || o}</li>)}</ul>
-      <div className="npc-dialogue"><span className="npc-avatar">✦</span><div><strong>루미</strong><p>답을 외우지 않아도 괜찮아. 음계에서 하나씩 건너뛰면 화음이 보여!</p></div></div>
+      <div className="npc-dialogue lp3d-dialogue"><img className="lp3d-npc-portrait" src={npc.png} alt="" /><div><strong>{task.npc || '루미'}</strong><p>{task.rule}</p></div></div>
       <button className="primary-button" onClick={() => { void audio.unlock(); setScreen('game'); }}>복원 시작하기 <ArrowRight size={19}/></button>
       <small>듣기는 감점 없음 · 목숨과 시간 제한 없음</small>
     </div>
   </section>;
 
   if (screen === 'result') return <section className="result-panel">
+    <div className="lp3d-reward" aria-hidden="true"><img src={getAsset('objects/05_reward_chest').png} alt="" /><img src={getAsset('ui/medal_badge').png} alt="" /></div>
     <span className="eyebrow">RESTORATION COMPLETE</span><div className="result-stars" aria-label={`별 ${stars}개`}>{[1, 2, 3].map(n => <Star key={n} size={52} fill={n <= stars ? 'currentColor' : 'none'} className={n <= stars ? 'earned' : ''}/>)}</div>
     <h1>{review ? '복습을 마쳤어요!' : '빛이 다시 연결됐어요!'}</h1><p>{key.koreanName} · {level.title}</p>
     <div className="result-stats"><div><strong>{avg}</strong><span>평균 점수</span></div><div><strong>{tasks.length}</strong><span>완성한 과제</span></div><div><strong>{assistedEver ? '함께' : '스스로'}</strong><span>이번 복원</span></div></div>
-    <div className="npc-dialogue"><span className="npc-avatar">✦</span><div><strong>루미</strong><p>만든 원리를 기억해 둬. 다른 조성에서도 같은 규칙으로 다시 만들 수 있어!</p></div></div>
+    <div className="npc-dialogue lp3d-dialogue"><img className="lp3d-npc-portrait" src={getNpcAsset('루미').png} alt="" /><div><strong>루미</strong><p>만든 원리를 기억해 둬. 다른 조성에서도 같은 규칙으로 다시 만들 수 있어!</p></div></div>
     <p className="saved-note"><Check size={16}/>{review ? (errors === 0 && hints === 0 ? '복습 기록을 저장했어요.' : '틀린 문제는 다음에 다시 연습할 수 있어요.') : '별과 개념별 숙련도를 저장했어요.'}</p>
     {!review && nextLevel && <button className="primary-button" onClick={() => onNext(nextLevel)}>다음 임무 <ArrowRight size={19}/></button>}
     <button className="secondary-button" onClick={onExit}>{review ? '복습 목록으로 돌아가기' : '왕국 지도로 돌아가기'}</button>
@@ -231,7 +264,7 @@ export default function LevelPlayer({ level, review, onExit, onNext, onPhaseChan
       <div className="puzzle-panel">
         <div className="signature-panel compact"><span>{signatureNotes.length ? signatureNotes.join(' · ') : '♮ 조표 없음'}</span><span>학습 모드 · 시간 제한 없음</span></div>
         {key.mode === 'naturalMinor' && <p className="input-help">자연단조 유지: v = {label(triads[4].symbol)} · 7음을 임의로 올리지 않아요.</p>}
-        <div className="puzzle-title"><span className="eyebrow">{String(index + 1).padStart(2, '0')} / DISCOVER THE PATTERN</span><h1>{task.title}</h1><p>{task.prompt}</p></div>
+        <div className="puzzle-title lp3d-title-row"><img className="lp3d-task-object" src={stageArt.object.png} alt="" /><span className="eyebrow">{String(index + 1).padStart(2, '0')} / DISCOVER THE PATTERN</span><h1>{task.title}</h1><p>{task.prompt}</p></div>
         <div className="scale-rail" aria-label="현재 조성 음계">{key.scale.map((n, i) => <span key={n.display} className={`${(errors >= 2 || hints > 0) && highlightedNotes.has(n.display) ? 'highlighted' : ''}`}><b>{label(n.display)}</b><small>{i + 1}도</small></span>)}</div>
 
         {level.templateId === 'relative' && relative && <div className="relative-comparison">{[key, relative].map(k => <div className="comparison-card" key={k.id}><span className="eyebrow">{k.mode === 'major' ? '태양 도시' : '달 동굴'}</span><strong>{k.koreanName}</strong><p>{k.scale.map(n => label(n.display)).join(' · ')}</p><button className="secondary-button" onClick={async () => { await audio.unlock(); await audio.playProgression(k.progression.map(d => buildDiatonicTriad(k, d as 1 | 2 | 3 | 4 | 5 | 6 | 7)), 80); }}><Volume2 size={16}/>진행 비교 듣기</button></div>)}</div>}
@@ -249,14 +282,14 @@ export default function LevelPlayer({ level, review, onExit, onNext, onPhaseChan
 
         {task.triad && !isSlots && <div className="chord-display">
           {task.audioOnly && !showNotes ? <><div className="ear-symbol"><Volume2 size={40}/></div><button className="text-button" onClick={() => setShowNotes(true)}>눈으로 보기 · 구성음 확인</button></> : <div className="chord-notes">{task.triad.notes.map((n, i) => <span key={n.display}><small>{['1음', '3음', '5음'][i]}</small><strong>{label(n.display)}</strong></span>)}</div>}
-          {task.kind === 'quality' && <div className="interval-meter">{getTriadIntervals(task.triad.notes).map((gap, i) => <div key={i}><span>{i === 0 ? '아래' : '위'} 3도</span><div className="semitone-beads">{Array.from({length:gap}, (_, j) => <i key={j}/>)}</div><strong>{gap}반음</strong></div>)}</div>}
+          {task.kind === 'quality' && <div className="interval-meter">{getTriadIntervals(task.triad.notes).map((gap, i) => <div key={i}><span>{i === 0 ? '아래' : '위'} 3도</span><div className="semitone-beads lp3d-beads" aria-hidden="true">{Array.from({length:gap}, (_, j) => <img key={j} src={getAsset('objects/03_semitone_orb').png} alt="" />)}</div><strong>{gap}반음</strong></div>)}</div>}
         </div>}
 
-        {!isSlots && !['halfsteps', 'playback'].includes(task.kind) && <div className={`choice-grid ${task.kind === 'function' ? 'function-islands' : ''}`} aria-label="정답 선택">{adaptiveChoices(task.options, task.correct, correctStreak).map(value => <button className={`choice-card ${answers.includes(value) ? 'selected' : ''} ${autoReveal && task.correct.includes(value) ? 'correct' : ''}`} key={value} aria-pressed={answers.includes(value)} onClick={() => place(value)} disabled={success || autoReveal}>{task.kind === 'function' && <span className="function-icon">{value.startsWith('집') ? '⌂' : value.startsWith('길') ? '↝' : '♜'}</span>}<strong>{label(value)}</strong></button>)}</div>}
+        {!isSlots && !['halfsteps', 'playback'].includes(task.kind) && <div className={`choice-grid ${task.kind === 'function' ? 'function-islands' : ''}`} aria-label="정답 선택">{adaptiveChoices(task.options, task.correct, correctStreak).map(value => <button className={`choice-card ${answers.includes(value) ? 'selected' : ''} ${autoReveal && task.correct.includes(value) ? 'correct' : ''}`} key={value} aria-pressed={answers.includes(value)} onClick={() => place(value)} disabled={success || autoReveal}>{task.kind === 'function' && <img className="lp3d-function-building" src={getAsset(value.startsWith('집') ? 'buildings/01_harmony_tower' : value.startsWith('길') ? 'buildings/06_function_bridge' : 'buildings/05_dominant_sanctuary').png} alt="" />}<strong>{label(value)}</strong></button>)}</div>}
 
         {task.kind === 'playback' && <div className="playback-panel"><div className="completed-chords">{progression.map((t, i) => <div className="progression-chord" key={i}><span>{t.romanNumeral}</span><strong>{label(t.symbol)}</strong></div>)}</div><div className="rhythm-picker" role="group" aria-label="연주 리듬"><button className={`choice-card ${rhythm === 'block' ? 'selected' : ''}`} aria-pressed={rhythm === 'block'} onClick={() => setRhythm('block')}>동시에 · 블록 코드</button><button className={`choice-card ${rhythm === 'arpeggio' ? 'selected' : ''}`} aria-pressed={rhythm === 'arpeggio'} onClick={() => setRhythm('arpeggio')}>차례로 · 아르페지오</button></div><button className="primary-button" onClick={() => void play()} disabled={playing}><Volume2 size={20}/>{playing ? '진행이 연주되고 있어요…' : listened ? '진행 다시 듣기' : '진행 연주하기'}</button>{listened && <p className="saved-note"><Check size={17}/>전체 진행을 들었어요.</p>}</div>}
 
-        <div className="npc-dialogue"><span className="npc-avatar" aria-hidden="true">{task.npc === '테르티' ? '▦' : task.npc === '센토' ? '◈' : task.npc === '로마' ? 'Ⅳ' : '✦'}</span><div aria-live="polite" aria-atomic="true"><strong>{task.npc || '루미'}</strong><p>{feedback || (index === 0 ? '천천히 직접 만들어 보자. 듣기는 몇 번 해도 감점이 없어!' : correctStreak >= 3 ? '스스로 생각해 보고 필요하면 힌트를 눌러요.' : task.rule)}</p></div></div>
+        <div className="npc-dialogue lp3d-dialogue"><img className="lp3d-npc-portrait" src={npc.png} alt="" /><div aria-live="polite" aria-atomic="true"><strong>{task.npc || '루미'}</strong><p>{feedback || (index === 0 ? '천천히 직접 만들어 보자. 듣기는 몇 번 해도 감점이 없어!' : correctStreak >= 3 ? '스스로 생각해 보고 필요하면 힌트를 눌러요.' : task.rule)}</p></div></div>
         {(success || autoReveal) && <div className={`feedback ${success ? 'success' : 'assisted'}`} role="status">{success ? <><Sparkles size={19}/>원리를 발견했어요. 다음 단계로 이어 가요!</> : <><HelpCircle size={19}/>완성 경로: {task.correct.map(answerLabel).join(' → ')}</>}</div>}
         {autoReveal && <div className="assist-panel"><p>{task.explanation}</p><button className="primary-button" onClick={replay}><RotateCcw size={18}/>직접 다시 만들기</button></div>}
         <div className="game-actions">{!success && !autoReveal ? <>

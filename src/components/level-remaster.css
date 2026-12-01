@@ -1,0 +1,106 @@
+.lp3d-intro-world {
+  height: 220px;
+  width: 100%;
+  margin: -12px auto 16px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at center, #edf4e9, #faf9f000 75%);
+}
+
+.lp3d-stage-model,
+.lp3d-model-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lp3d-dialogue > div {
+  min-width: 0;
+}
+
+.lp3d-npc-portrait {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 82px;
+  object-fit: contain;
+  object-position: center top;
+}
+
+.lp3d-title-row {
+  display: flow-root;
+}
+
+.lp3d-task-object {
+  float: right;
+  width: 58px;
+  height: 74px;
+  margin: 14px 0 0 12px;
+  object-fit: contain;
+}
+
+.lp3d-beads {
+  gap: 0;
+}
+
+.lp3d-beads img {
+  height: 23px;
+  width: 23px;
+  object-fit: contain;
+}
+
+.lp3d-function-building {
+  height: 88px;
+  width: 106px;
+  object-fit: contain;
+}
+
+.lp3d-reward {
+  position: relative;
+  height: 112px;
+  width: 170px;
+  margin: -8px auto 16px;
+}
+
+.lp3d-reward img:first-child {
+  width: 136px;
+  height: 112px;
+  object-fit: contain;
+}
+
+.lp3d-reward img:last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 64px;
+  height: 76px;
+  object-fit: contain;
+}
+
+@media (max-width: 760px) {
+  .lp3d-intro-world {
+    height: 168px;
+    margin: -8px auto 12px;
+  }
+
+  .lp3d-npc-portrait {
+    flex-basis: 50px;
+    width: 50px;
+    height: 64px;
+  }
+
+  .lp3d-task-object {
+    width: 40px;
+    height: 56px;
+    margin: 16px 0 0 6px;
+  }
+
+  .function-islands .lp3d-function-building {
+    width: 70px;
+    height: 64px;
+  }
+}
+
+@media (max-width: 360px) {
+  .lp3d-task-object {
+    display: none;
+  }
+}

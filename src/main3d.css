@@ -1,0 +1,109 @@
+/* Main game artwork uses the shared dimensional asset collection. */
+.app-shell .hero-card {
+  background: linear-gradient(115deg, #f3eddf 0%, #ecf3e8 56%, #e5efe9 100%);
+  border-color: #d6dfd1;
+}
+.app-shell .hero-world {
+  padding: 12px 10px 36px;
+  min-height: 350px;
+  background: radial-gradient(ellipse at 50% 55%, #fff9e9 0%, transparent 69%);
+}
+.app-shell .hero-world .main-kingdom-model,
+.app-shell .hero-scene-preview {
+  width: 100%;
+  height: 320px;
+  position: relative;
+  z-index: 1;
+  object-fit: contain;
+}
+.app-shell .hero-world .main-kingdom-model canvas { display: block; }
+.app-shell .world-orbit { opacity: .35; top: 36px; }
+.app-shell .orbit-two { top: 70px; }
+.app-shell .floating-note { width: 44px; height: 49px; font-size: 19px; }
+.app-shell .note-c { left: 8%; top: 38px; }
+.app-shell .note-e { right: 9%; top: 31px; }
+.app-shell .note-g { right: 2%; top: 156px; }
+.app-shell .world-scene-label { bottom: 23px; color: #638371; font-size: 10px; letter-spacing: 1.5px; }
+.app-shell .character-portrait {
+  object-fit: contain;
+  width: 48px;
+  height: 58px;
+  background: transparent;
+  border-radius: 0;
+  flex-shrink: 0;
+}
+.app-shell .lumi-tip .character-portrait { width: 47px; height: 57px; }
+.app-shell .mini-quote { padding: 12px 8px; gap: 6px; }
+.app-shell .user-avatar { height: 44px; width: 40px; border: 0; background: transparent; }
+.app-shell .user-avatar img { width: 100%; height: 100%; object-fit: contain; }
+.app-shell .asset-codex-trigger { background: #f1ecf7; border-color: #e0d7ea; color: #66507e; }
+.app-shell .asset-codex-trigger:hover { background: #e9e1f0; }
+.app-shell .journey-model-art { background: #edf1e5; width: 100px; }
+.app-shell .journey-model-art:after { display: none; }
+.app-shell .journey-model-art img { width: 108%; height: 112px; object-fit: contain; position: relative; z-index: 1; }
+.app-shell .explore-card { position: relative; overflow: hidden; }
+.app-shell .explore-model-art { display: block; width: 60px; height: 62px; object-fit: contain; margin: -4px 0 8px; }
+.app-shell .world-model-art {
+  width: 90%;
+  height: 145px;
+  object-fit: contain;
+  margin-top: 12px;
+  transition: transform .2s ease;
+}
+.app-shell .world-thumb { height: 159px; background-image: radial-gradient(ellipse at 50% 55%, #fffaf099, transparent 70%); }
+.app-shell .world-card:hover .world-model-art { transform: translateY(-3px); }
+.app-shell .world-card.locked .world-thumb { filter: saturate(.45); opacity: .72; }
+.app-shell .world-number { z-index: 1; top: 13px; left: 13px; background: #fff9; border-radius: 7px; padding: 4px 6px; }
+.app-shell .level-art-number { position: relative; background: #f2f1e8; width: 54px; height: 54px; border-radius: 9px; }
+.app-shell .level-art-number img { width: 53px; height: 53px; object-fit: contain; }
+.app-shell .level-art-number svg { position: absolute; bottom: 0; right: 0; border-radius: 50%; background: #faf9ef; padding: 2px; box-sizing: content-box; }
+.app-shell .codex-keeper { width: 85px; height: 105px; object-fit: contain; flex-shrink: 0; margin-right: 18px; }
+.app-shell .codex-heading>div { flex: 1; }
+.app-shell .practice-mentor { width: 120px; height: 140px; object-fit: contain; display: block; margin: 0 auto 14px; }
+@media (max-width: 1150px) {
+  .app-shell .topbar { padding-left: 25px; padding-right: 20px; }
+  .app-shell .topbar-actions { gap: 5px; }
+  .app-shell .breadcrumb { gap: 7px; }
+  .app-shell .rulebook-trigger { padding: 0 10px; font-size: 11px; }
+  .app-shell .hero-world { min-height: 320px; }
+  .app-shell .hero-world .main-kingdom-model, .app-shell .hero-scene-preview { height: 285px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .app-shell .rulebook-trigger { min-width: 52px; padding: 3px 5px; flex-direction: column; gap: 1px; }
+  .app-shell .rulebook-trigger span { font-size: 9px; }
+  .app-shell .topbar .desktop-only, .app-shell .topbar .user-avatar { display: none; }
+  .app-shell .breadcrumb { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .app-shell .breadcrumb strong { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 760px) {
+  .app-shell .topbar { padding: 0 14px; }
+  .app-shell .topbar-actions { gap: 0; }
+  .app-shell .rulebook-trigger { min-width: 48px; padding: 3px 5px; }
+  .app-shell .breadcrumb { flex: 1; min-width: 0; }
+  .app-shell .breadcrumb>span:not(.mobile-brand), .app-shell .breadcrumb>svg { display: none; }
+  .app-shell .hero-world { min-height: 248px; padding: 5px 6px 27px; margin-top: 5px; }
+  .app-shell .hero-world .main-kingdom-model, .app-shell .hero-scene-preview { height: 228px; }
+  .app-shell .world-orbit { top: 5px; }
+  .app-shell .orbit-two { top: 30px; }
+  .app-shell .floating-note { width: 37px; height: 42px; font-size: 17px; }
+  .app-shell .note-c { top: 13px; left: 8%; }
+  .app-shell .note-e { top: 9px; right: 10%; }
+  .app-shell .note-g { top: 105px; right: 3%; }
+  .app-shell .world-scene-label { bottom: 14px; font-size: 9px; }
+  .app-shell .journey-model-art { width: 76px; height: 104px; }
+  .app-shell .journey-model-art img { height: 101px; }
+  .app-shell .explore-model-art { width: 52px; height: 54px; margin-bottom: 8px; }
+  .app-shell .world-thumb { height: 125px; }
+  .app-shell .world-model-art { width: 99%; height: 118px; margin-top: 8px; }
+  .app-shell .codex-keeper { width: 65px; height: 85px; margin-right: 10px; }
+  .app-shell .lumi-tip { padding: 9px 12px; }
+  .app-shell .lumi-tip .character-portrait { width: 43px; height: 52px; }
+}
+@media (max-width: 350px) {
+  .app-shell .topbar { padding: 0 8px; }
+  .app-shell .topbar-actions .star-total { font-size: 11px; gap: 2px; }
+  .app-shell .topbar-actions .star-total svg { width: 14px; }
+  .app-shell .topbar .breadcrumb strong { font-size: 10px; }
+  .app-shell .journey-model-art { width: 59px; }
+  .app-shell .codex-keeper { width: 51px; height: 76px; }
+}

@@ -42,8 +42,8 @@ async function finishScale(page: Page, fromDegree = 1) {
   for (const note of C_SCALE.slice(fromDegree)) await placeCard(page, note);
   await confirmAndAdvance(page);
   await expect(page.getByRole('heading', { name: '반음 발판 두 곳을 찾아요' })).toBeVisible();
-  await page.getByRole('button', { name: /^E → F/ }).tap();
-  await page.getByRole('button', { name: /^B → C/ }).tap();
+  await page.getByRole('button', { name: 'E에서 F 구간 선택', exact: true }).tap();
+  await page.getByRole('button', { name: 'B에서 C 구간 선택', exact: true }).tap();
   await confirmAndAdvance(page);
   await expect(page.getByRole('heading', { name: '빛이 다시 연결됐어요!' })).toBeVisible();
 }
@@ -68,7 +68,10 @@ async function solveCurrentCTask(page: Page) {
   } else if (await page.locator('.timeline-slots').isVisible()) {
     for (const symbol of ['C', 'Am', 'F', 'G']) await placeCard(page, symbol);
   } else if (await page.locator('.playback-panel').isVisible()) {
-    await page.getByRole('button', { name: '진행 연주하기', exact: true }).tap();
+    await expect(page.getByRole('button', { name: '완성 확인하기', exact: true })).toBeDisabled();
+    const playProgression = page.getByRole('button', { name: '진행 연주하기', exact: true });
+    await playProgression.tap();
+    await expect(page.getByRole('button', { name: '진행 다시 듣기', exact: true })).toBeEnabled({ timeout: 20_000 });
     await expect(page.getByText('전체 진행을 들었어요.', { exact: true })).toBeVisible({ timeout: 20_000 });
   } else if (title === '화음을 로마 숫자로 기록해요') {
     const prompt = await page.locator('.puzzle-title > p').textContent();
@@ -204,6 +207,6 @@ test('C 장조 6개 임무를 실제 조작으로 복원하고 A 자연단조를
   expect(saved.unlockedKeyIds).toContain('A-naturalMinor');
   await page.getByRole('button', { name: '다음 임무', exact: true }).tap();
   await expect(page.locator('.level-intro h1')).toHaveText('조표 문 열기');
-  await expect(page.locator('.intro-card > p')).toContainText('A 자연단조');
+  await expect(page.locator('.intro-card > p').first()).toContainText('A 자연단조');
   expect(errors).toEqual([]);
 });
